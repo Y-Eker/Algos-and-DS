@@ -66,12 +66,71 @@ void generate_secret_code(unsigned int decimal_number, char binary_digits[]) {
     }
 }
 
-int guess_card(void) {
-    /* TODO: find the card using recursive search. */
+int get_card_value(CardValue x, CardSuit y) {
+    return (x - 2) * 4 + y;
+}
 
+void get_card_stats(int val, CardValue *x, CardSuit *y) {
+    if (val % 4 != 0) {
+        *y = val % 4;
+        *x = (val - *y) / 4 + 2;
+    }
+    else {
+        *y = 4;
+        *x = (val - *y) / 4 + 2;
+    }
+}
+
+CardAnswer recursive_guesser(CardValue x, CardSuit y, int l, int r) {
+    CardAnswer ans = check_card_guess(x, y);
+    if (ans == CARD_GUESS_IS_CORRECT) {
+        return CARD_GUESS_IS_CORRECT;
+    }
+    if (ans == SECRET_CARD_IS_HIGHER) {
+        l = get_card_value(x, y);
+        int m = (l + r + 1) / 2;
+        get_card_stats(m, &x, &y);
+        return recursive_guesser(x, y, l, r);
+    }
+    if (ans == SECRET_CARD_IS_LOWER) {
+        r = get_card_value(x, y);
+        int m = (l + r) / 2;
+        get_card_stats(m, &x, &y);
+        return recursive_guesser(x, y, l, r);
+    }
+
+    return CARD_GUESS_INVALID;
+}
+
+int guess_card(void) {
+    /* find the card using recursive search. */
+    int l = get_card_value(CARD_VALUE_TWO, CARD_SUIT_SPADES);
+    int r = get_card_value(CARD_VALUE_ACE, CARD_SUIT_HEARTS);
+    int m = (l + r) / 2;
+    CardValue x; CardSuit y;
+    get_card_stats(m, &x, &y);
+    CardAnswer ans = recursive_guesser(x, y, l, r);
+    if (ans == CARD_GUESS_IS_CORRECT) return 1;
     return 0;
 }
 
+void recursive_hanoi_solver(int n, Tower source, Tower destination, Tower aux) {
+    if (n == 1) {
+        move_hanoi_disk(1, source, destination);
+    }
+    else if (n == 2) {
+        move_hanoi_disk(1, source, aux);
+        move_hanoi_disk(2, source, destination);
+        move_hanoi_disk(1, aux, destination);
+    }
+    else {
+        recursive_hanoi_solver(n - 1, source, aux, destination);
+        move_hanoi_disk(n, source, destination);
+        recursive_hanoi_solver(n - 1, aux, destination, source);
+    }
+}
+
 void solve_towers_of_hanoi(int disk_count) {
-    /* TODO: generate the optimal recursive move sequence. */
+    /* generate the optimal recursive move sequence. */
+    recursive_hanoi_solver(disk_count, TOWER_WISDOM, TOWER_ENLIGHTENMENT, TOWER_INNER_PEACE);
 }
